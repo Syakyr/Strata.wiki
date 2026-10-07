@@ -52,6 +52,13 @@ different build, not our hardware.
 So the honest framing is not "B60 matches the Halo". It is: **B60 matches the Halo at the one depth the Halo was
 measured at where the Halo is weakest, and we have no idea what happens past that.**
 
+**And the Halo baseline is not one number.** The `[S-HALO]` rows above are Strata's HIP engine in speculative mode.
+Two other engines run this model on the same silicon — **Halogen** and **Gufo** — and they spread wide depending on
+speculative mode and text type: Gufo reads **25.96 tg autoregressive** but **60.36 repetitive** on the same
+engine, and our own live session on Halogen sits at **52.76** on agent traffic with a ~97 % cache hit. Before any
+B60 number is quoted against "the Halo", say which engine **and which speculative mode** — see
+[Strix-Halo-Engines](Strix-Halo-Engines).
+
 ### Where depth hurts the dense model (for contrast)
 
 `[A-rec]`, dense Qwen3.8-27B on the B60, greedy:
@@ -93,6 +100,9 @@ Ordered. Each one gates the next.
 4. **The depth sweep — the missing axis.** 32K / 64K / 128K on 1×B60 and 2×B60, medians of ≥3 interleaved pairs,
    one fresh process per run. Compare against the `[S-HALO]` 128K column. This is the only experiment that tests
    the actual architectural claim (expert tier across VRAM/RAM/SSD) rather than the 8K coincidence.
+   **Name the baseline explicitly** — engine *and* speculative mode — per
+   [Strix-Halo-Engines](Strix-Halo-Engines). Comparing a B60 speculative row to a Halo autoregressive row, or to
+   repetitive text, would flatter the B60 for free.
 5. **Write it up in the repo's bench format** (`bench/results/<date>-<who>/`) so it is mergeable upstream and
    stops being folklore. Upstream explicitly wants B60 reports — that is how #870 and #867 moved the port.
 6. **Quality only after that.** A shared eval across Coder IQ1_M, the dense 27B and the Qwen3.6-27B-A3B-Coder on
