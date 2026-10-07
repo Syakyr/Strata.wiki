@@ -78,9 +78,52 @@ today and has nothing to do with Arc.
 transform; the default docker path regression-tested unchanged; the wrapper execs and fails loudly; the card list
 resolves from `STRATA_INTEL_GPUS`; YAML/shell/py syntax.
 
-**Not verified: the image has never been built, and has never run on an Arc.** No Docker in the environment it was
-written in, no Intel GPU near it. The first build is the CI run on `arc-docker`; the first run on a card is the
-next step. See [B60-vs-Strix-Halo](B60-vs-Strix-Halo) for what we intend to measure once it exists.
+**Now built and published** (2026-10-07): `ghcr.io/syakyr/strata-arc:0.1.40-bmg-g21`, **3.11 GB**, manifest
+digest `sha256:d151e31c3cc59522f50c2537386d493a71847c9c47824db24c99b3c110ac1194`, package **public** so it
+pulls with no login. Pushed by `workflow_dispatch` with `push=true` (run 37596190347, 24m43s - the extra time
+over the 12 min PR build is the upload). `latest` is deliberately not tagged: the workflow only applies it on a
+tag ref, so pull the version string.
+
+**Still not verified: it has never run on an Arc.** Everything proven so far was proven on a GPU-less GitHub runner,
+where the engine's furthest reach is `rc=-6, "No device of requested type"` - which we treat as a pass precisely
+because it shows the binary loaded, resolved every library and got as far as trying to open a device.
+
+## Pull and run on the B60
+
+```sh
+# no login needed - the package is public
+docker pull ghcr.io/syakyr/strata-arc:0.1.40-bmg-g21
+
+# device-free checks on the B60 host first: library resolution, native run path, the wrapper
+docker run --rm -e STRATA_INTEL_GPUS="Arc Pro B60:24" \
+  ghcr.io/syakyr/strata-arc:0.1.40-bmg-g21 \
+  .venv/bin/python sycl/tools/test_arc_image.py
+
+# first real run, one B60. NOTE: first start downloads the model (~29 GB).
+docker run --rm --device /dev/dri -p 8080:8080 -v strata-arc-data:/data \
+  -e MODEL=IQ2_XS -e CONTEXT=32768 ghcr.io/syakyr/strata-arc:0.1.40-bmg-g21
+
+# two B60s, one model across both cards
+docker run --rm --device /dev/dri -p 8080:8080 -v strata-arc-data:/data \
+  -e MODEL=IQ1_M -e GPUS=all -e LAYER_SPLIT=24 ghcr.io/syakyr/strata-arc:0.1.40-bmg-g21
+```
+
+The host kernel is the one thing the image cannot ship: Battlemage needs the kernel's `xe` driver, which on Ubuntu
+24.04 means the HWE kernel. The image carries the userspace compute runtime and nothing about the driver.
+
+If the container cannot see the cards, name them: `-e STRATA_INTEL_GPUS="Arc Pro B60:24,Arc Pro B60:24"`.
+
+## If the GHCR free-for-containers policy ever changes
+
+Container image storage and bandwidth on GHCR is free today, with GitHub committing to a month's notice before any
+change. The fallback is the private gitamadeus Forgejo registry - retag and push:
+
+```sh
+docker tag ghcr.io/syakyr/strata-arc:0.1.40-bmg-g21 <gitamadeus-registry>/strata-arc:0.1.40-bmg-g21
+docker push <gitamadeus-registry>/strata-arc:0.1.40-bmg-g21
+```
+
+Nothing else changes - the image is registry-agnostic.
 
 ## Related: the arcint toolbox
 
