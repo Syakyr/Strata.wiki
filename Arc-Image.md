@@ -108,8 +108,18 @@ docker run --rm --device /dev/dri -p 8080:8080 -v strata-arc-data:/data \
   -e MODEL=IQ1_M -e GPUS=all -e LAYER_SPLIT=24 ghcr.io/syakyr/strata-arc:0.1.40-bmg-g21
 ```
 
-The host kernel is the one thing the image cannot ship: Battlemage needs the kernel's `xe` driver, which on Ubuntu
-24.04 means the HWE kernel. The image carries the userspace compute runtime and nothing about the driver.
+**On the host kernel — this is not a Strata-specific hurdle.** A container ships userspace and nothing else, so the
+kernel driver always comes from the host, for every GPU image: arcint, `kyuz0/intel-b70-ai-toolboxes`, all of
+them. If one of those already runs on the machine, the requirement is already met. Strata opens the card over the
+same Level Zero path.
+
+Battlemage needs `xe` specifically (`i915` does not drive BMG). On **Ubuntu 24.04** that means the HWE kernel.
+On **Ubuntu 26.04 LTS** there is nothing to do — 26.04 ships Linux 7.0 with a mature `xe` KMD, so it is the
+better of the two, not a compatibility question.
+
+The image is 24.04 userspace on a 26.04 host and that is fine: the only interface is the kernel ABI on
+`/dev/dri/renderD*`, and the compute runtime baked in (26.31) is newer than the host distribution rather than
+older.
 
 If the container cannot see the cards, name them: `-e STRATA_INTEL_GPUS="Arc Pro B60:24,Arc Pro B60:24"`.
 
